@@ -1,0 +1,38 @@
+{
+  "features": [
+    "area_sqft",
+    "bedrooms",
+    "bathrooms",
+    "floor",
+    "age_years",
+    "parking",
+    "amenities_score",
+    "location_enc",
+    "furnished_enc"
+  ],
+  "locations": [
+    "Andheri",
+    "Bandra",
+    "Borivali",
+    "Goregaon",
+    "Juhu",
+    "Kandivali",
+    "Malad",
+    "Navi Mumbai",
+    "Powai",
+    "Thane"
+  ],
+  "furnished": [
+    "Furnished",
+    "Semi-Furnished",
+    "Unfurnished"
+  ],
+  "model_r2": 0.9385,
+  "model_name": "Random Forest (GridSearchCV)",
+  "results": {
+    "Linear Regression": 0.6162,
+    "Decision Tree": 0.8993,
+    "Random Forest": 0.9389,
+    "RF GridSearchCV": 0.9385
+  }
+}

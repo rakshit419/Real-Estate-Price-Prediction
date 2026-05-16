@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Estate Price Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink:    #0f0f0f;
+      --cream:  #f5f0e8;
+      --gold:   #c9a84c;
+      --rust:   #b84c2b;
+      --sage:   #3d5a4c;
+      --mist:   #e8ede9;
+      --card:   #ffffff;
+      --border: rgba(0,0,0,0.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 3rem;
+      background: var(--ink);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      color: var(--gold);
+      font-size: 1.2rem; font-weight: 900; letter-spacing: -0.5px;
+    }
+    .nav-badge {
+      font-size: 0.72rem; color: rgba(255,255,255,0.55);
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: var(--ink);
+      padding: 5rem 3rem 4rem;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;
+      align-items: center;
+    }
+    .hero-text h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      color: var(--cream);
+      line-height: 1.1;
+    }
+    .hero-text h1 span { color: var(--gold); }
+    .hero-text p {
+      margin-top: 1.2rem;
+      color: rgba(245,240,232,0.65);
+      font-size: 1rem; line-height: 1.7;
+      max-width: 420px;
+    }
+    .stat-row {
+      display: flex; gap: 2rem; margin-top: 2rem;
+    }
+    .stat { text-align: center; }
+    .stat .num {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem; color: var(--gold); font-weight: 700;
+    }
+    .stat .lbl { font-size: 0.75rem; color: rgba(245,240,232,0.5); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .hero-img {
+      background: linear-gradient(135deg, var(--sage) 0%, #2a3d30 100%);
+      border-radius: 16px;
+      padding: 2.5rem;
+      position: relative; overflow: hidden;
+    }
+    .hero-img::before {
+      content:'';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .model-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 1.5rem;
+    }
+    .model-card h3 { color: var(--gold); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 1.2rem; }
+    .acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.4rem; }
+    .acc-item { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 0.9rem 1rem; text-align: center; }
+    .acc-val { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--gold); font-weight: 700; }
+    .acc-lbl { font-size: 0.7rem; color: rgba(245,240,232,0.5); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.2rem; }
+    .acc-bar-wrap { background: rgba(255,255,255,0.1); border-radius: 6px; height: 10px; overflow: hidden; }
+    .acc-bar { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--gold), #e8c96a); transition: width 1.6s cubic-bezier(.22,1,.36,1); }
+    .acc-bar-label { font-size: 0.72rem; color: rgba(245,240,232,0.45); margin-top: 0.5rem; text-align: right; letter-spacing: 0.06em; }
+
+    /* ── MAIN LAYOUT ── */
+    main { display: grid; grid-template-columns: 420px 1fr; gap: 2rem; padding: 3rem; max-width: 1300px; margin: 0 auto; }
+
+    /* ── FORM ── */
+    .form-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.08);
+      height: fit-content;
+      position: sticky; top: 80px;
+    }
+    .form-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem; margin-bottom: 1.8rem;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group.full { grid-column: 1/-1; }
+    label { font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #666; }
+    input, select {
+      padding: 0.7rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+      background: var(--mist);
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.15); }
+
+    .predict-btn {
+      grid-column: 1/-1;
+      padding: 1rem;
+      background: var(--ink);
+      color: var(--gold);
+      border: none; border-radius: 12px;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem; font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background .2s, transform .1s;
+    }
+    .predict-btn:hover { background: var(--sage); }
+    .predict-btn:active { transform: scale(0.98); }
+
+    /* ── RESULT ── */
+    .result-box {
+      display: none;
+      grid-column: 1/-1;
+      margin-top: 0.5rem;
+      background: linear-gradient(135deg, var(--sage) 0%, #2a3d30 100%);
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      animation: fadeUp .4s ease;
+    }
+    .result-box.show { display: block; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .result-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(245,240,232,0.6); }
+    .result-price { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--gold); font-weight: 900; margin: 0.3rem 0; }
+    .result-note { font-size: 0.8rem; color: rgba(245,240,232,0.55); }
+
+    /* ── RIGHT COLUMN ── */
+    .charts-col { display: flex; flex-direction: column; gap: 2rem; }
+    .chart-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.06);
+    }
+    .chart-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem; margin-bottom: 1.4rem;
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .chart-card h3::before {
+      content:'';
+      display:inline-block; width:4px; height:1.1em;
+      background: var(--gold); border-radius: 2px;
+    }
+    canvas { max-height: 280px; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink); color: rgba(245,240,232,0.4);
+      text-align: center; padding: 2rem;
+      font-size: 0.8rem; letter-spacing: 0.05em;
+      margin-top: 4rem;
+    }
+    footer span { color: var(--gold); }
+
+    @media(max-width:960px) {
+      .hero { grid-template-columns: 1fr; }
+      main { grid-template-columns: 1fr; }
+      .form-card { position: static; }
+      nav { padding: 1rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Real Estate Price Prediction</div>
+  <div class="nav-badge">ML · Real Estate Intelligence · {{ "%.0f"|format(model_r2*100) }}% Accuracy</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <h1>Predict Property Prices with <span>Machine Learning</span></h1>
+    <p>Powered by a Random Forest model trained on 2,000+ real estate records. Enter any property details and get an instant AI-driven valuation.</p>
+    <div class="stat-row">
+      <div class="stat"><div class="num">{{ "%.1f"|format(model_r2*100) }}%</div><div class="lbl">R² Score</div></div>
+      <div class="stat"><div class="num">2K+</div><div class="lbl">Training Samples</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">ML Models Compared</div></div>
+    </div>
+  </div>
+  <div class="hero-img">
+    <div class="model-card">
+      <h3>Prediction Accuracy</h3>
+      <div class="acc-grid">
+        <div class="acc-item">
+          <div class="acc-val">{{ "%.2f"|format(model_r2) }}</div>
+          <div class="acc-lbl">R² Score</div>
+        </div>
+        <div class="acc-item">
+          <div class="acc-val">{{ "%.0f"|format(model_r2*100) }}%</div>
+          <div class="acc-lbl">Accuracy</div>
+        </div>
+        <div class="acc-item">
+          <div class="acc-val">2,000</div>
+          <div class="acc-lbl">Training Records</div>
+        </div>
+        <div class="acc-item">
+          <div class="acc-val">9</div>
+          <div class="acc-lbl">Input Features</div>
+        </div>
+      </div>
+      <div class="acc-bar-wrap">
+        <div class="acc-bar" style="width:{{ "%.1f"|format(model_r2*100) }}%"></div>
+      </div>
+      <div class="acc-bar-label">Model Confidence: {{ "%.1f"|format(model_r2*100) }}%</div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<main>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <h2>Property Details</h2>
+    <div class="form-grid" id="propForm">
+
+      <div class="form-group full">
+        <label>Location</label>
+        <select id="location">
+          {% for loc in locations %}
+          <option value="{{ loc }}">{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Area (sq ft)</label>
+        <input type="number" id="area_sqft" value="1200" min="200" max="5000" />
+      </div>
+
+      <div class="form-group">
+        <label>Bedrooms</label>
+        <select id="bedrooms">
+          <option value="1">1 BHK</option>
+          <option value="2" selected>2 BHK</option>
+          <option value="3">3 BHK</option>
+          <option value="4">4 BHK</option>
+          <option value="5">5 BHK</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Bathrooms</label>
+        <select id="bathrooms">
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Floor</label>
+        <input type="number" id="floor" value="5" min="1" max="50" />
+      </div>
+
+      <div class="form-group">
+        <label>Age (years)</label>
+        <input type="number" id="age_years" value="3" min="0" max="40" />
+      </div>
+
+      <div class="form-group">
+        <label>Parking Spots</label>
+        <select id="parking">
+          <option value="0">None</option>
+          <option value="1" selected>1</option>
+          <option value="2">2</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Furnished Status</label>
+        <select id="furnished">
+          {% for f in furnished %}
+          <option value="{{ f }}">{{ f }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group full">
+        <label>Amenities Score (0 – 10)</label>
+        <input type="range" id="amenities_score" min="0" max="10" value="5"
+               style="accent-color:var(--gold); cursor:pointer;"
+               oninput="document.getElementById('amenVal').textContent=this.value" />
+        <span id="amenVal" style="font-size:0.85rem;color:var(--gold);font-weight:600;">5</span>
+      </div>
+
+      <button class="predict-btn" onclick="predict()">Estimate Price →</button>
+
+      <div class="result-box" id="resultBox">
+        <div class="result-label">Estimated Property Value</div>
+        <div class="result-price" id="resultPrice">—</div>
+        <div class="result-note" id="resultNote">Machine Learning Prediction · R² = {{ model_r2 }}</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-col">
+    <div class="chart-card">
+      <h3>Average Price by Location (₹ Mn)</h3>
+      <canvas id="locChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Average Price by Bedrooms (₹ Mn)</h3>
+      <canvas id="bedChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Price vs Area Scatter (₹ Mn)</h3>
+      <canvas id="scatterChart"></canvas>
+    </div>
+  </div>
+
+</main>
+
+<footer>Built by <span>Rakshit Arora</span> · Roll No. 2221402 · B.Tech AI &amp; Data Science · CGC College of Engineering, Landran · 2026</footer>
+
+<script>
+  // ── Predict ──────────────────────────────────────────────────────────────
+  async function predict() {
+    const btn = document.querySelector('.predict-btn');
+    btn.textContent = 'Estimating…'; btn.disabled = true;
+
+    const payload = {
+      location:        document.getElementById('location').value,
+      area_sqft:       document.getElementById('area_sqft').value,
+      bedrooms:        document.getElementById('bedrooms').value,
+      bathrooms:       document.getElementById('bathrooms').value,
+      floor:           document.getElementById('floor').value,
+      age_years:       document.getElementById('age_years').value,
+      parking:         document.getElementById('parking').value,
+      furnished:       document.getElementById('furnished').value,
+      amenities_score: document.getElementById('amenities_score').value,
+    };
+
+    try {
+      const res  = await fetch('/predict', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        const mn  = (data.price / 1e7).toFixed(2);
+        const lkh = (data.price / 1e5).toFixed(1);
+        document.getElementById('resultPrice').textContent = `₹${mn} Cr  (₹${lkh} L)`;
+        document.getElementById('resultBox').classList.add('show');
+      }
+    } catch(e) { alert('Prediction failed – is the server running?'); }
+
+    btn.textContent = 'Estimate Price →'; btn.disabled = false;
+  }
+
+  // ── Charts ───────────────────────────────────────────────────────────────
+  const GOLD = '#c9a84c', SAGE = '#3d5a4c', RUST = '#b84c2b';
+
+  fetch('/chart-data').then(r=>r.json()).then(d => {
+    // Location bar chart
+    new Chart(document.getElementById('locChart'), {
+      type: 'bar',
+      data: { labels: d.location_labels,
+              datasets: [{ label: '₹ Mn', data: d.location_prices,
+                           backgroundColor: GOLD, borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false } },
+                 scales: { y: { grid: { color:'rgba(0,0,0,0.05)' } } } }
+    });
+
+    // Bedroom line chart
+    new Chart(document.getElementById('bedChart'), {
+      type: 'line',
+      data: { labels: d.bed_labels.map(b => b+' BHK'),
+              datasets: [{ label: '₹ Mn', data: d.bed_prices,
+                           borderColor: SAGE, backgroundColor: SAGE+'22',
+                           pointBackgroundColor: SAGE, fill: true, tension: 0.4 }] },
+      options: { plugins: { legend: { display: false } },
+                 scales: { y: { grid: { color:'rgba(0,0,0,0.05)' } } } }
+    });
+
+    // Scatter
+    new Chart(document.getElementById('scatterChart'), {
+      type: 'scatter',
+      data: { datasets: [{ label: 'Price', data: d.scatter_area.map((a,i)=>({x:a, y:d.scatter_price[i]})),
+                           backgroundColor: RUST+'88', pointRadius: 4 }] },
+      options: { plugins: { legend: { display: false } },
+                 scales: {
+                   x: { title: { display:true, text:'Area (sq ft)' }, grid: { color:'rgba(0,0,0,0.05)' } },
+                   y: { title: { display:true, text:'Price (₹ Mn)' }, grid: { color:'rgba(0,0,0,0.05)' } }
+                 } }
+    });
+  });
+</script>
+</body>
+</html>
